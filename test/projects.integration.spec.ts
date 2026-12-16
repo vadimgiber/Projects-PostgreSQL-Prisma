@@ -43,12 +43,10 @@ describe("Projects API PostgreSQL integration", () => {
     const owner = await makeUser();
     const project = await service.create({ name: "Unique membership", ownerId: owner.id });
     projectIds.push(project.id);
-    await expect(service.create({ name: "Second project", ownerId: owner.id })).resolves.toBeDefined();
-    const second = await prisma.project.findFirstOrThrow({ where: { name: "Second project" } });
-    projectIds.push(second.id);
-    await expect(service["prisma"].projectMembership.create({
-      data: { projectId: project.id, userId: owner.id, role: "MEMBER" }
-    })).rejects.toMatchObject({ code: "P2002" });
+    await expect(service.addMember(project.id, owner.id, "MEMBER")).rejects.toMatchObject({
+      status: 409
+    });
+    expect(await prisma.projectMembership.count({ where: { projectId: project.id, userId: owner.id } })).toBe(1);
   });
 
   it("applies status and assignee filters, stable sorting and page metadata", async () => {
