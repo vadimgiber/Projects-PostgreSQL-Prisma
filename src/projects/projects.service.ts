@@ -29,6 +29,17 @@ export class ProjectsService {
     return { data, meta: { page, size, total, totalPages, hasNextPage: page < totalPages, hasPreviousPage: page > 1 && total > 0 } };
   }
 
+  async addMember(projectId: string, userId: string, role: "OWNER" | "ASSIGNEE" | "MEMBER" = "MEMBER") {
+    try {
+      return await this.prisma.projectMembership.create({ data: { projectId, userId, role } });
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+        throw new ConflictException({ code: "MEMBERSHIP_ALREADY_EXISTS", message: "Користувач уже є учасником проєкту" });
+      }
+      throw error;
+    }
+  }
+
   async create(dto: CreateProjectDto) {
     try {
       return await this.prisma.$transaction(async tx => {
