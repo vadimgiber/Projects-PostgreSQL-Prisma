@@ -53,8 +53,9 @@ describe("Projects API PostgreSQL integration", () => {
     const owner = await makeUser();
     const project = await service.create({ name: "Filtered project", ownerId: owner.id });
     projectIds.push(project.id);
-    await prisma.projectMembership.create({ data: { projectId: project.id, userId: owner.id, role: "ASSIGNEE" } });
-    const result = await service.findAll({ page: 1, size: 1, status: "ACTIVE", assigneeId: owner.id, sort: "name", order: "asc" });
+    const assignee = await makeUser();
+    await prisma.projectMembership.create({ data: { projectId: project.id, userId: assignee.id, role: "ASSIGNEE" } });
+    const result = await service.findAll({ page: 1, size: 1, status: "ACTIVE", assigneeId: assignee.id, sort: "name", order: "asc" });
     expect(result.data).toHaveLength(1);
     expect(result.meta.page).toBe(1);
     expect(result.meta.size).toBe(1);
