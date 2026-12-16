@@ -21,8 +21,16 @@ Response: `{ data: [], meta: { page, size, total, totalPages, hasNextPage, hasPr
 ## POST /api/projects
 Body: `{ "name": "Demo", "description": "Example", "ownerId": "<existing-user-uuid>" }`. The owner must exist. Project and OWNER membership are inserted in one Prisma interactive transaction; if membership creation fails, the project insert rolls back.
 
+## Add a project member
+
+`POST /api/projects/:id/members` with `{ "userId": "<uuid>", "role": "ASSIGNEE" }` adds a member. Allowed roles: OWNER, ASSIGNEE, MEMBER. Repeating the same project/user pair returns HTTP 409 with `MEMBERSHIP_ALREADY_EXISTS`.
+
 ## Constraints and errors
 `ProjectMembership @@unique([projectId, userId])` prevents duplicate memberships. Prisma P2002 maps to HTTP 409. Invalid query values and UUIDs return HTTP 400.
+
+## Integration tests
+
+Set `DATABASE_URL` to a dedicated test PostgreSQL database, apply migrations, then run `npm run test:integration`. The tests use a real Prisma client and PostgreSQL constraints; they are not mocks.
 
 ## Integration verification
 Use a separate PostgreSQL test database and run the API against it. Verify query validation, filter intersections, stable order, OWNER membership, duplicate membership 409, and rollback by attempting membership creation with a deliberately invalid user FK inside a transaction, then querying Project by its test name/id to confirm it does not exist. Unit mocks alone do not prove PostgreSQL constraints or rollback.
