@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
+import { ConflictException, Injectable } from "@nestjs/common";
 import { Prisma } from "../generated/prisma/client.js";
 import { PrismaService } from "../database/prisma.service.js";
 import { CreateProjectDto } from "./dto/create-project.dto.js";
@@ -32,8 +32,6 @@ export class ProjectsService {
   async create(dto: CreateProjectDto) {
     try {
       return await this.prisma.$transaction(async tx => {
-        const owner = await tx.user.findUnique({ where: { id: dto.ownerId }, select: { id: true } });
-        if (!owner) throw new NotFoundException("Користувача-власника не знайдено");
         const project = await tx.project.create({ data: { name: dto.name, description: dto.description } });
         await tx.projectMembership.create({ data: { projectId: project.id, userId: dto.ownerId, role: "OWNER" } });
         return project;
